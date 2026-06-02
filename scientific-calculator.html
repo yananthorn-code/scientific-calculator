@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scientific Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #fff0f5;
+    --surface:   #ffe4ef;
+    --card:      #ffffff;
+    --border:    #ffc8dd;
+    --accent:    #d4547e;
+    --accent-dk: #8a2040;
+    --accent-lt: #f9a8c9;
+    --text:      #3d1a2c;
+    --text-m:    #7a3557;
+    --text-l:    #b06090;
+    --shadow:    rgba(212,84,126,0.15);
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 24px 16px 40px;
+    color: var(--text);
+  }
+
+  h1 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--accent-dk);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 18px;
+  }
+
+  .calc-wrap {
+    width: 100%;
+    max-width: 420px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* ── Display ── */
+  .display {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 20px;
+    padding: 18px 20px 14px;
+    box-shadow: 0 4px 20px var(--shadow);
+    position: relative;
+    min-height: 110px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+
+  .display .mode-tags {
+    position: absolute;
+    top: 12px;
+    left: 16px;
+    display: flex;
+    gap: 6px;
+  }
+
+  .tag {
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: var(--surface);
+    color: var(--text-m);
+  }
+
+  .tag.active-tag {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .display .expr {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+    color: var(--text-l);
+    text-align: right;
+    min-height: 20px;
+    word-break: break-all;
+    line-height: 1.4;
+  }
+
+  .display .result {
+    font-family: 'DM Mono', monospace;
+    font-size: 2.2rem;
+    font-weight: 500;
+    color: var(--text);
+    text-align: right;
+    word-break: break-all;
+    line-height: 1.2;
+    transition: color 0.2s;
+  }
+
+  .display .result.error { color: #c0392b; font-size: 1.1rem; }
+
+  /* ── Top Controls ── */
+  .top-controls {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .ctrl-btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    padding: 6px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 30px;
+    background: var(--card);
+    color: var(--text-m);
+    cursor: pointer;
+    transition: all 0.18s;
+    white-space: nowrap;
+  }
+
+  .ctrl-btn:hover { background: var(--surface); border-color: var(--accent-lt); color: var(--accent-dk); }
+  .ctrl-btn.on  { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  /* ── Text Mode Input ── */
+  .text-mode-area {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .text-mode-area.visible { display: flex; }
+
+  .text-input-wrap {
+    position: relative;
+  }
+
+  .text-input {
+    width: 100%;
+    font-family: 'DM Mono', monospace;
+    font-size: 1rem;
+    padding: 12px 56px 12px 16px;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    background: var(--card);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .text-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(212,84,126,0.12);
+  }
+
+  .text-calc-btn {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 700;
+    font-size: 1.1rem;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    width: 36px;
+    height: 34px;
+    cursor: pointer;
+    transition: background 0.18s;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .text-calc-btn:hover { background: var(--accent-dk); }
+
+  .text-hint {
+    font-size: 0.72rem;
+    color: var(--text-l);
+    padding: 0 4px;
+  }
+
+  /* ── Sci Panel ── */
+  .sci-panel {
+    overflow: hidden;
+    transition: max-height 0.32s ease, opacity 0.25s;
+    max-height: 0;
+    opacity: 0;
+  }
+
+  .sci-panel.open { max-height: 300px; opacity: 1; }
+
+  .sci-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    padding-bottom: 2px;
+  }
+
+  /* ── Main Button Grid ── */
+  .main-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  /* ── Buttons ── */
+  .btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 500;
+    border: none;
+    border-radius: 14px;
+    height: 54px;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.1s, background 0.15s;
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+    user-select: none;
+  }
+
+  .btn:active { transform: scale(0.93); box-shadow: 0 1px 4px var(--shadow); }
+
+  /* Digit */
+  .btn.d {
+    background: var(--card);
+    color: var(--text);
+    box-shadow: 0 2px 8px var(--shadow);
+    border: 1px solid var(--border);
+  }
+  .btn.d:hover { background: var(--surface); }
+
+  /* Operator */
+  .btn.op {
+    background: var(--surface);
+    color: var(--accent-dk);
+    font-weight: 700;
+    box-shadow: 0 2px 8px var(--shadow);
+    border: 1px solid var(--border);
+  }
+  .btn.op:hover { background: var(--accent-lt); }
+
+  /* Accent (=) */
+  .btn.eq {
+    background: var(--accent);
+    color: #fff;
+    font-size: 1.4rem;
+    font-weight: 700;
+    box-shadow: 0 4px 14px rgba(212,84,126,0.35);
+  }
+  .btn.eq:hover { background: var(--accent-dk); }
+
+  /* Clear */
+  .btn.cl {
+    background: #fce4ec;
+    color: #c0195e;
+    font-weight: 700;
+    border: 1px solid #f8bbd0;
+  }
+  .btn.cl:hover { background: #f8bbd0; }
+
+  /* Sci */
+  .btn.sc {
+    font-size: 0.78rem;
+    background: #fff5f9;
+    color: var(--accent-dk);
+    border: 1px solid var(--border);
+    height: 44px;
+    border-radius: 12px;
+  }
+  .btn.sc:hover { background: var(--surface); }
+
+  /* Const */
+  .btn.cn {
+    background: #fce4f0;
+    color: var(--accent-dk);
+    border: 1px solid var(--border);
+    height: 44px;
+    font-weight: 600;
+    border-radius: 12px;
+    font-size: 0.82rem;
+  }
+  .btn.cn:hover { background: var(--accent-lt); }
+
+  .btn.wide { grid-column: span 2; }
+
+  /* ── History ── */
+  .history-panel {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 4px 20px var(--shadow);
+  }
+
+  .history-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    background: var(--surface);
+    cursor: pointer;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .history-header span {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-m);
+    letter-spacing: 0.05em;
+  }
+
+  .history-toggle-icon {
+    font-size: 0.7rem;
+    color: var(--text-l);
+    transition: transform 0.25s;
+  }
+
+  .history-toggle-icon.rotated { transform: rotate(180deg); }
+
+  .history-list {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease;
+  }
+
+  .history-list.open { max-height: 280px; overflow-y: auto; }
+
+  .history-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 16px;
+    border-bottom: 1px solid var(--bg);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .history-item:last-child { border-bottom: none; }
+  .history-item:hover { background: var(--bg); }
+
+  .history-item .h-expr {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-l);
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin-right: 8px;
+  }
+
+  .history-item .h-result {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--accent-dk);
+    white-space: nowrap;
+  }
+
+  .history-empty {
+    font-size: 0.78rem;
+    color: var(--text-l);
+    padding: 16px;
+    text-align: center;
+  }
+
+  .history-clear-btn {
+    font-size: 0.68rem;
+    padding: 2px 8px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-l);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .history-clear-btn:hover { background: var(--surface); color: var(--accent); }
+
+  /* Scrollbar */
+  .history-list::-webkit-scrollbar { width: 4px; }
+  .history-list::-webkit-scrollbar-track { background: transparent; }
+  .history-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  @media (max-width: 400px) {
+    .btn { height: 48px; font-size: 0.82rem; border-radius: 12px; }
+    .display .result { font-size: 1.8rem; }
+    .sci-grid { grid-template-columns: repeat(5, 1fr); gap: 4px; }
+    .btn.sc, .btn.cn { height: 38px; font-size: 0.72rem; }
+  }
+</style>
+</head>
+<body>
+
+<h1>✦ Scientific Calculator</h1>
+
+<div class="calc-wrap">
+
+  <!-- Display -->
+  <div class="display">
+    <div class="mode-tags">
+      <span class="tag" id="tagMode">BUTTON</span>
+      <span class="tag" id="tagAngle">DEG</span>
+    </div>
+    <div class="expr" id="expr"></div>
+    <div class="result" id="result">0</div>
+  </div>
+
+  <!-- Top Controls -->
+  <div class="top-controls">
+    <button class="ctrl-btn" id="btnToggleMode" onclick="toggleMode()">⇄ Text Mode</button>
+    <button class="ctrl-btn" id="btnToggleAngle" onclick="toggleAngle()">DEG / RAD</button>
+    <button class="ctrl-btn" id="btnToggleSci" onclick="toggleSci()">⚗ Functions</button>
+  </div>
+
+  <!-- Text Mode -->
+  <div class="text-mode-area" id="textModeArea">
+    <div class="text-input-wrap">
+      <input class="text-input" id="textInput" type="text"
+             placeholder="e.g. sin(30) + log(100)"
+             onkeydown="if(event.key==='Enter') evalText()">
+      <button class="text-calc-btn" onclick="evalText()" title="Calculate">=</button>
+    </div>
+    <div class="text-hint">
+      Functions: sin cos tan asin acos atan log ln exp sqrt abs &nbsp;|&nbsp; Constants: pi e
+    </div>
+  </div>
+
+  <!-- Scientific Panel -->
+  <div class="sci-panel" id="sciPanel">
+    <div class="sci-grid">
+      <button class="btn sc" onclick="appendFunc('sin(')">sin</button>
+      <button class="btn sc" onclick="appendFunc('cos(')">cos</button>
+      <button class="btn sc" onclick="appendFunc('tan(')">tan</button>
+      <button class="btn sc" onclick="appendFunc('asin(')">sin⁻¹</button>
+      <button class="btn sc" onclick="appendFunc('acos(')">cos⁻¹</button>
+
+      <button class="btn sc" onclick="appendFunc('atan(')">tan⁻¹</button>
+      <button class="btn sc" onclick="appendFunc('log(')">log</button>
+      <button class="btn sc" onclick="appendFunc('ln(')">ln</button>
+      <button class="btn sc" onclick="appendFunc('exp(')">eˣ</button>
+      <button class="btn sc" onclick="appendFunc('sqrt(')">√</button>
+
+      <button class="btn sc" onclick="appendOp('^2')">x²</button>
+      <button class="btn sc" onclick="appendOp('^')">xⁿ</button>
+      <button class="btn sc" onclick="appendOp('%')">%</button>
+      <button class="btn cn" onclick="appendConst('pi')">π</button>
+      <button class="btn cn" onclick="appendConst('e')">e</button>
+    </div>
+  </div>
+
+  <!-- Main Button Grid -->
+  <div class="main-grid" id="buttonGrid">
+    <button class="btn cl" onclick="clearAll()">AC</button>
+    <button class="btn cl" onclick="deleteLast()">⌫</button>
+    <button class="btn op" onclick="appendOp('(')">(</button>
+    <button class="btn op" onclick="appendOp(')')">)</button>
+
+    <button class="btn d" onclick="appendDigit('7')">7</button>
+    <button class="btn d" onclick="appendDigit('8')">8</button>
+    <button class="btn d" onclick="appendDigit('9')">9</button>
+    <button class="btn op" onclick="appendOp('/')">÷</button>
+
+    <button class="btn d" onclick="appendDigit('4')">4</button>
+    <button class="btn d" onclick="appendDigit('5')">5</button>
+    <button class="btn d" onclick="appendDigit('6')">6</button>
+    <button class="btn op" onclick="appendOp('*')">×</button>
+
+    <button class="btn d" onclick="appendDigit('1')">1</button>
+    <button class="btn d" onclick="appendDigit('2')">2</button>
+    <button class="btn d" onclick="appendDigit('3')">3</button>
+    <button class="btn op" onclick="appendOp('-')">−</button>
+
+    <button class="btn d" onclick="appendDigit('0')">0</button>
+    <button class="btn d" onclick="appendDot()">.</button>
+    <button class="btn eq" onclick="calculate()">=</button>
+    <button class="btn op" onclick="appendOp('+')">+</button>
+  </div>
+
+  <!-- History -->
+  <div class="history-panel">
+    <div class="history-header" onclick="toggleHistory()">
+      <span>History</span>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button class="history-clear-btn" onclick="event.stopPropagation(); clearHistory()">Clear</button>
+        <span class="history-toggle-icon" id="histIcon">▼</span>
+      </div>
+    </div>
+    <div class="history-list" id="historyList">
+      <div class="history-empty" id="historyEmpty">No calculations yet.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ──────────────────────────────────────────
+//  State
+// ──────────────────────────────────────────
+let expression = '';       // raw token string
+let displayExpr = '';      // user-friendly display
+let lastResult = null;
+let isTextMode = false;
+let isDeg = true;
+let sciOpen = false;
+let historyOpen = false;
+let history = [];
+
+const MAX_HISTORY = 20;
+
+// ──────────────────────────────────────────
+//  DOM refs
+// ──────────────────────────────────────────
+const exprEl    = document.getElementById('expr');
+const resultEl  = document.getElementById('result');
+const tagMode   = document.getElementById('tagMode');
+const tagAngle  = document.getElementById('tagAngle');
+const textArea  = document.getElementById('textModeArea');
+const textInput = document.getElementById('textInput');
+const sciPanel  = document.getElementById('sciPanel');
+const histList  = document.getElementById('historyList');
+const histEmpty = document.getElementById('historyEmpty');
+const histIcon  = document.getElementById('histIcon');
+const btnGrid   = document.getElementById('buttonGrid');
+
+// ──────────────────────────────────────────
+//  Mode toggles
+// ──────────────────────────────────────────
+function toggleMode() {
+  isTextMode = !isTextMode;
+  tagMode.textContent = isTextMode ? 'TEXT' : 'BUTTON';
+  tagMode.classList.toggle('active-tag', isTextMode);
+  textArea.classList.toggle('visible', isTextMode);
+  btnGrid.style.display = isTextMode ? 'none' : 'grid';
+  document.getElementById('btnToggleMode').classList.toggle('on', isTextMode);
+  if (isTextMode) { textInput.value = expression; textInput.focus(); }
+  else { updateDisplay(); }
+}
+
+function toggleAngle() {
+  isDeg = !isDeg;
+  tagAngle.textContent = isDeg ? 'DEG' : 'RAD';
+  tagAngle.classList.toggle('active-tag', !isDeg);
+}
+
+function toggleSci() {
+  sciOpen = !sciOpen;
+  sciPanel.classList.toggle('open', sciOpen);
+  document.getElementById('btnToggleSci').classList.toggle('on', sciOpen);
+}
+
+function toggleHistory() {
+  historyOpen = !historyOpen;
+  histList.classList.toggle('open', historyOpen);
+  histIcon.classList.toggle('rotated', historyOpen);
+}
+
+// ──────────────────────────────────────────
+//  Button Mode – input building
+// ──────────────────────────────────────────
+function appendDigit(d) {
+  if (lastResult !== null && expression === String(lastResult)) {
+    expression = ''; displayExpr = '';
+  }
+  lastResult = null;
+  expression  += d;
+  displayExpr += d;
+  updateDisplay();
+}
+
+function appendDot() {
+  // Find the last number segment and ensure no double dot
+  const seg = expression.split(/[\+\-\*\/\(]/).pop();
+  if (seg.includes('.')) return;
+  if (!seg || isNaN(seg.slice(-1))) { expression += '0'; displayExpr += '0'; }
+  expression  += '.';
+  displayExpr += '.';
+  lastResult = null;
+  updateDisplay();
+}
+
+function appendOp(op) {
+  lastResult = null;
+  const displayMap = { '*': '×', '/': '÷', '-': '−' };
+  expression  += op;
+  displayExpr += displayMap[op] || op;
+  updateDisplay();
+}
+
+function appendFunc(fn) {
+  lastResult = null;
+  const displayMap = {
+    'sin(':'sin(', 'cos(':'cos(', 'tan(':'tan(',
+    'asin(':'sin⁻¹(', 'acos(':'cos⁻¹(', 'atan(':'tan⁻¹(',
+    'log(':'log(', 'ln(':'ln(', 'exp(':'eˣ(', 'sqrt(':'√('
+  };
+  expression  += fn;
+  displayExpr += displayMap[fn] || fn;
+  updateDisplay();
+}
+
+function appendConst(c) {
+  lastResult = null;
+  const val = c === 'pi' ? 'pi' : 'e';
+  const disp = c === 'pi' ? 'π' : 'e';
+  expression  += val;
+  displayExpr += disp;
+  updateDisplay();
+}
+
+function clearAll() {
+  expression = ''; displayExpr = ''; lastResult = null;
+  resultEl.textContent = '0';
+  resultEl.className = 'result';
+  exprEl.textContent = '';
+}
+
+function deleteLast() {
+  if (!expression) return;
+  // Detect multi-char tokens at end
+  const multiTokens = ['asin(','acos(','atan(','sin(','cos(','tan(','log(','ln(','exp(','sqrt(','pi'];
+  for (const t of multiTokens) {
+    if (expression.endsWith(t)) {
+      expression  = expression.slice(0, -t.length);
+      // rebuild displayExpr from expression (simpler: just strip last display token)
+      const dispTokens = {
+        'sin(':'sin(','cos(':'cos(','tan(':'tan(',
+        'asin(':'sin⁻¹(','acos(':'cos⁻¹(','atan(':'tan⁻¹(',
+        'log(':'log(','ln(':'ln(','exp(':'eˣ(','sqrt(':'√(','pi':'π'
+      };
+      const dt = dispTokens[t] || t;
+      displayExpr = displayExpr.endsWith(dt) ? displayExpr.slice(0,-dt.length) : displayExpr.slice(0,-1);
+      updateDisplay(); return;
+    }
+  }
+  expression  = expression.slice(0,-1);
+  displayExpr = displayExpr.slice(0,-1);
+  updateDisplay();
+}
+
+function updateDisplay() {
+  exprEl.textContent  = displayExpr || '';
+  if (resultEl.classList.contains('error')) {
+    resultEl.textContent = '0';
+    resultEl.className = 'result';
+  }
+}
+
+// ──────────────────────────────────────────
+//  Evaluate
+// ──────────────────────────────────────────
+function calculate() {
+  if (!expression) return;
+  const { value, error } = evalExpression(expression);
+  const exprSnapshot = displayExpr;
+  if (error) {
+    resultEl.textContent = error;
+    resultEl.className = 'result error';
+    return;
+  }
+  const formatted = formatResult(value);
+  exprEl.textContent  = exprSnapshot;
+  resultEl.textContent = formatted;
+  resultEl.className  = 'result';
+  addHistory(exprSnapshot, formatted);
+  lastResult  = value;
+  expression  = String(value);
+  displayExpr = formatted;
+}
+
+function evalText() {
+  const raw = textInput.value.trim();
+  if (!raw) return;
+  const { value, error } = evalExpression(raw);
+  if (error) {
+    resultEl.textContent = error;
+    resultEl.className = 'result error';
+    exprEl.textContent = raw;
+    return;
+  }
+  const formatted = formatResult(value);
+  exprEl.textContent   = raw;
+  resultEl.textContent = formatted;
+  resultEl.className   = 'result';
+  addHistory(raw, formatted);
+  expression  = String(value);
+  displayExpr = formatted;
+}
+
+// ──────────────────────────────────────────
+//  Core evaluator (safe, no eval)
+// ──────────────────────────────────────────
+function evalExpression(raw) {
+  try {
+    const tokens = tokenize(raw);
+    const rpn    = shuntingYard(tokens);
+    const value  = evalRPN(rpn);
+    if (!isFinite(value)) return { error: isNaN(value) ? 'Domain Error' : 'Infinity' };
+    return { value };
+  } catch(e) {
+    return { error: 'Syntax Error' };
+  }
+}
+
+// Tokenizer
+function tokenize(input) {
+  // Normalize
+  let s = input
+    .replace(/×/g,'*').replace(/÷/g,'/')
+    .replace(/−/g,'-').replace(/π/g,'pi')
+    .replace(/sin⁻¹/g,'asin').replace(/cos⁻¹/g,'acos').replace(/tan⁻¹/g,'atan')
+    .replace(/√/g,'sqrt').replace(/eˣ/g,'exp')
+    .toLowerCase()
+    .trim();
+
+  const tokens = [];
+  let i = 0;
+  while (i < s.length) {
+    if (/\s/.test(s[i])) { i++; continue; }
+
+    // Number
+    if (/[\d\.]/.test(s[i])) {
+      let num = '';
+      while (i < s.length && /[\d\.]/.test(s[i])) num += s[i++];
+      tokens.push({ type: 'num', value: parseFloat(num) });
+      continue;
+    }
+
+    // Named tokens (functions / constants)
+    const named = ['asin','acos','atan','sin','cos','tan','sqrt','log','ln','exp','abs','pi','e'];
+    let matched = false;
+    for (const n of named) {
+      if (s.startsWith(n, i)) {
+        if (n === 'pi') tokens.push({ type: 'num', value: Math.PI });
+        else if (n === 'e' && (i+1 >= s.length || !/[\w(]/.test(s[i+1]))) {
+          tokens.push({ type: 'num', value: Math.E });
+        } else if (['asin','acos','atan','sin','cos','tan','sqrt','log','ln','exp','abs'].includes(n)) {
+          tokens.push({ type: 'func', value: n });
+        } else {
+          // 'e' followed by something — treat as Euler's number
+          tokens.push({ type: 'num', value: Math.E });
+        }
+        i += n.length;
+        matched = true; break;
+      }
+    }
+    if (matched) continue;
+
+    // Operators / parens
+    if ('+-*/%^()'.includes(s[i])) {
+      // Unary minus handling: if '-' follows operator or '(' or start
+      if (s[i] === '-') {
+        const prev = tokens[tokens.length-1];
+        if (!prev || prev.type === 'op' || (prev.type === 'paren' && prev.value === '(')) {
+          tokens.push({ type: 'num', value: -1 });
+          tokens.push({ type: 'op', value: '*' });
+          i++; continue;
+        }
+      }
+      if (s[i] === '(' || s[i] === ')') {
+        tokens.push({ type: 'paren', value: s[i] });
+      } else {
+        tokens.push({ type: 'op', value: s[i] });
+      }
+      i++; continue;
+    }
+
+    throw new Error(`Unknown char: ${s[i]}`);
+  }
+  return tokens;
+}
+
+// Shunting-Yard → RPN
+function shuntingYard(tokens) {
+  const precedence = { '+':1, '-':1, '*':2, '/':2, '%':2, '^':3 };
+  const rightAssoc  = new Set(['^']);
+  const output = [], ops = [];
+
+  for (const t of tokens) {
+    if (t.type === 'num')  { output.push(t); continue; }
+    if (t.type === 'func') { ops.push(t); continue; }
+    if (t.type === 'op') {
+      while (ops.length) {
+        const top = ops[ops.length-1];
+        if (top.type === 'func') { output.push(ops.pop()); continue; }
+        if (top.type === 'op') {
+          const pr = precedence[top.value] > precedence[t.value] ||
+            (precedence[top.value] === precedence[t.value] && !rightAssoc.has(t.value));
+          if (pr) { output.push(ops.pop()); continue; }
+        }
+        break;
+      }
+      ops.push(t); continue;
+    }
+    if (t.type === 'paren') {
+      if (t.value === '(') { ops.push(t); continue; }
+      // ')'
+      while (ops.length && !(ops[ops.length-1].type === 'paren' && ops[ops.length-1].value === '(')) {
+        output.push(ops.pop());
+      }
+      if (!ops.length) throw new Error('Mismatched parens');
+      ops.pop(); // remove '('
+      if (ops.length && ops[ops.length-1].type === 'func') output.push(ops.pop());
+      continue;
+    }
+  }
+  while (ops.length) {
+    const top = ops.pop();
+    if (top.type === 'paren') throw new Error('Mismatched parens');
+    output.push(top);
+  }
+  return output;
+}
+
+// Evaluate RPN
+function evalRPN(rpn) {
+  const stack = [];
+  const toRad = v => isDeg ? v * Math.PI / 180 : v;
+  const fromRad = v => isDeg ? v * 180 / Math.PI : v;
+
+  for (const t of rpn) {
+    if (t.type === 'num') { stack.push(t.value); continue; }
+    if (t.type === 'func') {
+      const a = stack.pop();
+      switch(t.value) {
+        case 'sin':  stack.push(Math.sin(toRad(a))); break;
+        case 'cos':  stack.push(Math.cos(toRad(a))); break;
+        case 'tan':  stack.push(Math.tan(toRad(a))); break;
+        case 'asin': stack.push(fromRad(Math.asin(a))); break;
+        case 'acos': stack.push(fromRad(Math.acos(a))); break;
+        case 'atan': stack.push(fromRad(Math.atan(a))); break;
+        case 'log':  stack.push(Math.log10(a)); break;
+        case 'ln':   stack.push(Math.log(a)); break;
+        case 'exp':  stack.push(Math.exp(a)); break;
+        case 'sqrt': stack.push(Math.sqrt(a)); break;
+        case 'abs':  stack.push(Math.abs(a)); break;
+        default: throw new Error('Unknown func');
+      }
+      continue;
+    }
+    if (t.type === 'op') {
+      const b = stack.pop(), a = stack.pop();
+      switch(t.value) {
+        case '+': stack.push(a + b); break;
+        case '-': stack.push(a - b); break;
+        case '*': stack.push(a * b); break;
+        case '/':
+          if (b === 0) throw new Error('Div by zero');
+          stack.push(a / b); break;
+        case '%': stack.push(a % b); break;
+        case '^': stack.push(Math.pow(a, b)); break;
+        default: throw new Error('Unknown op');
+      }
+      continue;
+    }
+  }
+  if (stack.length !== 1) throw new Error('Invalid expression');
+  return stack[0];
+}
+
+// ──────────────────────────────────────────
+//  Format result
+// ──────────────────────────────────────────
+function formatResult(v) {
+  if (Number.isInteger(v) && Math.abs(v) < 1e15) return String(v);
+  const p = parseFloat(v.toPrecision(12));
+  if (Math.abs(p) >= 1e12 || (Math.abs(p) < 1e-7 && p !== 0)) {
+    return p.toExponential(6).replace(/\.?0+e/, 'e');
+  }
+  return String(p);
+}
+
+// ──────────────────────────────────────────
+//  History
+// ──────────────────────────────────────────
+function addHistory(expr, result) {
+  history.unshift({ expr, result });
+  if (history.length > MAX_HISTORY) history.pop();
+  renderHistory();
+}
+
+function recallHistory(item) {
+  expression  = item.result;
+  displayExpr = item.result;
+  exprEl.textContent   = item.expr + ' =';
+  resultEl.textContent = item.result;
+  resultEl.className   = 'result';
+  lastResult = parseFloat(item.result);
+  if (isTextMode) textInput.value = item.result;
+}
+
+function clearHistory() {
+  history = [];
+  renderHistory();
+}
+
+function renderHistory() {
+  histEmpty.style.display = history.length ? 'none' : 'block';
+  // Remove old items (keep empty msg)
+  const existing = histList.querySelectorAll('.history-item');
+  existing.forEach(el => el.remove());
+
+  history.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'history-item';
+    div.innerHTML = `<span class="h-expr">${escHtml(item.expr)}</span>
+                     <span class="h-result">= ${escHtml(item.result)}</span>`;
+    div.onclick = () => recallHistory(item);
+    histList.appendChild(div);
+  });
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ──────────────────────────────────────────
+//  Keyboard support
+// ──────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (isTextMode) return; // let browser handle text input
+  if (e.key >= '0' && e.key <= '9') { appendDigit(e.key); return; }
+  if (e.key === '.') { appendDot(); return; }
+  if (['+','-','*','/','%'].includes(e.key)) { appendOp(e.key); return; }
+  if (e.key === '(') { appendOp('('); return; }
+  if (e.key === ')') { appendOp(')'); return; }
+  if (e.key === 'Enter' || e.key === '=') { calculate(); return; }
+  if (e.key === 'Backspace') { deleteLast(); return; }
+  if (e.key === 'Escape') { clearAll(); return; }
+  if (e.key === '^') { appendOp('^'); return; }
+});
+</script>
+</body>
+</html>
